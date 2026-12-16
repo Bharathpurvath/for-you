@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="theme-color" content="#07060a">
+<title>for you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07060a;
+    --ink:#f3ece3;
+    --dim:rgba(243,236,227,.52);
+    --rose:#8d2340;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-snap-type:y proximity;scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    overflow-x:hidden;
+  }
+  .grain{
+    position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.06;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='.55'/></svg>");
+  }
+
+  /* tiny hud, like a counter in the corner */
+  .hud{
+    position:fixed;top:calc(env(safe-area-inset-top) + 18px);left:20px;z-index:40;
+    font-family:Inter,system-ui,sans-serif;font-weight:300;
+    font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(243,236,227,.40);line-height:1.9;
+    transition:opacity .8s ease;
+  }
+  .hud b{font-weight:400;color:rgba(243,236,227,.78)}
+  .hud i{font-style:normal;color:rgba(243,236,227,.32)}
+
+  main{position:relative;z-index:1}
+  .scene{
+    position:relative;min-height:100svh;scroll-snap-align:start;
+    display:grid;place-items:center;overflow:hidden;
+    padding:14vh 8vw;
+  }
+  .bg{
+    position:absolute;inset:-14%;z-index:0;
+    background-position:center;background-size:cover;background-repeat:no-repeat;
+    filter:blur(38px) saturate(.5) brightness(.45);
+    opacity:.40;transform:scale(1.18);
+  }
+  .veil{
+    position:absolute;inset:0;z-index:1;
+    background:
+      radial-gradient(75% 55% at 50% 42%, rgba(7,6,10,.15), rgba(7,6,10,.86) 72%),
+      linear-gradient(to bottom, rgba(7,6,10,.92), rgba(7,6,10,.30) 22%, rgba(7,6,10,.34) 78%, rgba(7,6,10,.94));
+  }
+  .glow{
+    position:absolute;z-index:1;width:78vmin;height:78vmin;border-radius:50%;
+    background:var(--tint,#8d2340);filter:blur(70px);opacity:.26;
+    top:50%;left:50%;transform:translate(-50%,-52%);
+    pointer-events:none;
+  }
+  .inner{position:relative;z-index:2;width:100%;max-width:34rem;text-align:center}
+
+  /* content fades in slowly as a scene comes up */
+  .inner > *{
+    opacity:0;transform:translateY(14px);
+    transition:opacity 1.5s ease, transform 1.7s cubic-bezier(.2,.7,.2,1);
+  }
+  .scene.is-active .inner > *{opacity:1;transform:none}
+  .scene.is-active .inner > *:nth-child(2){transition-delay:.18s}
+  .scene.is-active .inner > *:nth-child(3){transition-delay:.42s}
+
+  .eyebrow{
+    font-family:Inter,system-ui,sans-serif;font-weight:300;
+    font-size:10px;letter-spacing:.42em;text-transform:uppercase;
+    color:rgba(243,236,227,.46);margin:0 0 1.9rem;
+  }
+  .lyric{
+    margin:0;font-weight:300;font-size:clamp(2.05rem,9.2vw,3.5rem);
+    line-height:1.14;letter-spacing:.004em;text-wrap:balance;
+    text-shadow:0 0 60px rgba(0,0,0,.55);
+  }
+  .lyric em{font-style:italic}
+  .his-line{
+    margin:0;font-style:italic;font-weight:300;
+    font-size:clamp(1.95rem,8.4vw,3.1rem);line-height:1.28;
+    text-wrap:balance;
+  }
+  .meta{
+    margin:2.4rem 0 0;font-family:Inter,system-ui,sans-serif;font-weight:300;
+    font-size:9.5px;letter-spacing:.34em;text-transform:uppercase;
+    color:rgba(243,236,227,.50);
+  }
+  .meta span{display:block;margin-top:.55em;color:rgba(243,236,227,.30);letter-spacing:.28em}
+  .hint{
+    margin:3.2rem 0 0;font-family:Inter,system-ui,sans-serif;font-weight:300;
+    font-size:9.5px;letter-spacing:.34em;text-transform:uppercase;
+    color:rgba(243,236,227,.34);
+  }
+  .rule{width:34px;height:1px;background:rgba(243,236,227,.22);margin:2.4rem auto 0}
+
+  /* the little player */
+  .player{
+    position:fixed;z-index:50;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);
+    transform:translate(-50%,26px);
+    display:flex;align-items:center;gap:12px;
+    padding:9px 16px 9px 10px;border-radius:999px;
+    background:rgba(20,17,22,.62);border:1px solid rgba(243,236,227,.10);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    font-family:Inter,system-ui,sans-serif;font-weight:300;
+    opacity:0;pointer-events:none;transition:opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1);
+    max-width:min(92vw,26rem);
+  }
+  .player.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  .player button{
+    flex:0 0 auto;width:30px;height:30px;border-radius:50%;
+    border:1px solid rgba(243,236,227,.22);background:transparent;color:var(--ink);
+    font-size:10px;line-height:1;cursor:pointer;padding:0;
+  }
+  .player .now{min-width:0;line-height:1.35}
+  .player .t{
+    display:block;font-size:11px;letter-spacing:.06em;color:rgba(243,236,227,.88);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .player .a{
+    display:block;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:rgba(243,236,227,.38);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+
+  /* tap to begin */
+  .gate{
+    position:fixed;inset:0;z-index:70;display:grid;place-items:center;
+    background:rgba(7,6,10,.94);cursor:pointer;
+    transition:opacity 1.1s ease, visibility 1.1s;
+  }
+  .gate.off{opacity:0;visibility:hidden}
+  .gate .in{text-align:center;font-family:Inter,system-ui,sans-serif;font-weight:300}
+  .gate .ring{
+    display:block;width:66px;height:66px;margin:0 auto 26px;border-radius:50%;
+    border:1px solid rgba(243,236,227,.35);position:relative;
+  }
+  .gate .ring::after{
+    content:"";position:absolute;inset:-1px;border-radius:50%;
+    border:1px solid rgba(243,236,227,.5);animation:pulse 3.4s ease-out infinite;
+  }
+  @keyframes pulse{0%{transform:scale(1);opacity:.55}70%{transform:scale(1.45);opacity:0}100%{opacity:0}}
+  .gate .tap{font-size:10px;letter-spacing:.42em;text-transform:uppercase;color:rgba(243,236,227,.80)}
+  .gate .sub{display:block;margin-top:12px;font-size:9px;letter-spacing:.3em;text-transform:uppercase;color:rgba(243,236,227,.32)}
+  #yt{position:fixed;bottom:0;left:0;width:200px;height:113px;opacity:.01;pointer-events:none;z-index:0}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .inner > *{transition:none;opacity:1;transform:none}
+    .gate .ring::after{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="hud" id="hud" aria-hidden="true">
+  <div>song <b id="hud-n">01</b> <i>/ 06</i></div>
+  <div>for you</div>
+</div>
+
+<main id="scenes">
+
+  <section class="scene is-active" data-id="" data-title="for you" data-artist="">
+    <div class="bg" style="--tint:#6d1c33;background-image:url('https://i.ytimg.com/vi/2Vv-BfVoq4g/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#6d1c33"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="eyebrow">a few songs</p>
+      <!-- HIS LINE: replace the text inside the h1 below with his own words. Nothing else needs to change. -->
+      <h1 class="his-line" id="his-line">Every song here is something I wanted to say to you.</h1>
+      <p class="hint">scroll slowly</p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="2Vv-BfVoq4g" data-title="Perfect" data-artist="Ed Sheeran">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/2Vv-BfVoq4g/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#7b2038"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric">I found a love, for me</p>
+      <div class="rule"></div>
+      <p class="meta">Perfect<span>Ed Sheeran</span></p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="LjhCEhWiKXk" data-title="Just the Way You Are" data-artist="Bruno Mars">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/LjhCEhWiKXk/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#8a5a2b"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric">You're amazing, just the way you are</p>
+      <div class="rule"></div>
+      <p class="meta">Just the Way You Are<span>Bruno Mars</span></p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="450p7goxZqg" data-title="All of Me" data-artist="John Legend">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/450p7goxZqg/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#3f4f6b"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric">'Cause all of me loves all of you</p>
+      <div class="rule"></div>
+      <p class="meta">All of Me<span>John Legend</span></p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="vGJTaP6anOU" data-title="Can't Help Falling in Love" data-artist="Elvis Presley">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/vGJTaP6anOU/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#4a4a63"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric">Take my hand, take my whole life too</p>
+      <div class="rule"></div>
+      <p class="meta">Can't Help Falling in Love<span>Elvis Presley</span></p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="rtOvBOTyX00" data-title="A Thousand Years" data-artist="Christina Perri">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/rtOvBOTyX00/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#6a4a3a"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric">I'll love you for a thousand more</p>
+      <div class="rule"></div>
+      <p class="meta">A Thousand Years<span>Christina Perri</span></p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="1qJU8G7gR_g" data-title="At Last" data-artist="Etta James">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/1qJU8G7gR_g/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#2f5c4a"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric">At last, my love has come along</p>
+      <div class="rule"></div>
+      <p class="meta">At Last<span>Etta James</span></p>
+    </div>
+  </section>
+
+  <section class="scene" data-id="" data-title="" data-artist="">
+    <div class="bg" style="background-image:url('https://i.ytimg.com/vi/1qJU8G7gR_g/mqdefault.jpg')"></div>
+    <div class="glow" style="--tint:#2f5c4a"></div>
+    <div class="veil"></div>
+    <div class="inner">
+      <p class="lyric"><em>and I mean every word</em></p>
+    </div>
+  </section>
+
+</main>
+
+<div class="player" id="player">
+  <button id="pp" aria-label="Play or pause">&#9654;</button>
+  <div class="now"><span class="t" id="pt">Perfect</span><span class="a" id="pa">Ed Sheeran</span></div>
+</div>
+
+<div class="gate" id="gate" role="button" tabindex="0" aria-label="Start the music">
+  <div class="in">
+    <span class="ring" aria-hidden="true"></span>
+    <span class="tap">tap to begin</span>
+    <span class="sub">sound on</span>
+  </div>
+</div>
+
+<div id="yt" aria-hidden="true"></div>
+
+<script>
+(function(){
+  var scenes = [].slice.call(document.querySelectorAll('.scene'));
+  var songs = scenes.map(function(s){ return {id:s.dataset.id, title:s.dataset.title, artist:s.dataset.artist}; });
+  var hudN = document.getElementById('hud-n');
+  var gate = document.getElementById('gate');
+  var playerBox = document.getElementById('player');
+  var pp = document.getElementById('pp');
+  var pt = document.getElementById('pt');
+  var pa = document.getElementById('pa');
+
+  var active = 0, started = false, player = null, apiReady = false, curVideo = null, wantPlay = false;
+  var gateHidden = false;
+
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+
+  function setActive(i){
+    if (i === active) return;
+    active = i;
+    var s = songs[i];
+    hudN.textContent = s.id ? pad(i) : pad(songs.length - 2);
+    if (s.title){ pt.textContent = s.title; pa.textContent = s.artist; }
+    if (started && s.id && s.id !== curVideo) playSong(s.id);
+  }
+
+  scenes.forEach(function(s, i){
+    new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){
+          s.classList.add('is-active');
+          if (e.intersectionRatio > .55) setActive(i);
+        } else {
+          s.classList.remove('is-active');
+        }
+      });
+    }, {threshold:[0, .55, .8]}).observe(s);
+  });
+
+  function markPlaying(on){
+    pp.innerHTML = on ? '&#10073;&#10073;' : '&#9654;';
+    pp.setAttribute('aria-label', on ? 'Pause' : 'Play');
+  }
+
+  function playSong(id){
+    curVideo = id;
+    if (!player) return;
+    player.loadVideoById(id);
+  }
+
+  function ensurePlayer(){
+    if (player) { player.playVideo(); return; }
+    if (apiReady){ createPlayer(); return; }
+    var tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = function(){ pt.textContent = 'Player blocked'; pa.textContent = 'check connection'; };
+    document.head.appendChild(tag);
+    window.onYouTubeIframeAPIReady = function(){ apiReady = true; createPlayer(); };
+  }
+
+  function createPlayer(){
+    var s = songs[active];
+    player = new YT.Player('yt', {
+      height: '113', width: '200',
+      videoId: s.id || songs[1].id,
+      playerVars: {autoplay:1, playsinline:1, controls:0, rel:0, modestbranding:1, disablekb:1, iv_load_policy:3},
+      events: {
+        onReady: function(e){ curVideo = s.id || songs[1].id; e.target.playVideo(); },
+        onStateChange: function(e){ markPlaying(e.data === 1); }
+      }
+    });
+  }
+
+  function start(){
+    if (started) return;
+    started = true;
+    gate.classList.add('off');
+    gateHidden = true;
+    playerBox.classList.add('on');
+    var s = songs[active];
+    if (s.title){ pt.textContent = s.title; pa.textContent = s.artist; }
+    ensurePlayer();
+  }
+
+  gate.addEventListener('click', start);
+  gate.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') start(); });
+
+  pp.addEventListener('click', function(){
+    if (!player){ ensurePlayer(); return; }
+    var state = player.getPlayerState && player.getPlayerState();
+    if (state === 1) player.pauseVideo(); else player.playVideo();
+  });
+
+  document.addEventListener('visibilitychange', function(){
+    if (!player || !started) return;
+    if (document.hidden) player.pauseVideo();
+  });
+})();
+</script>
+</body>
+</html>
